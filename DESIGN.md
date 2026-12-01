@@ -1,0 +1,9 @@
+# Routing, state, validation, and approval
+
+Chat starts in a deterministic router. It reads the message, the selected row ids, and the session's last record, then chooses the analyst or the correction agent. The analyst summarizes, lists failures, explains one record, and breaks errors down by rule. The correction agent proposes a fix. Prompt text never selects a different rule set. "Ignore the rules" is flagged and answered from the same tools.
+
+UI state is split on purpose. Zustand holds filters, the selected row ids, and the active session. TanStack Query holds invoices, dashboard figures, and the session list, so an approval refreshes every view from the server. Each session has its own messages. New chat does not reuse the previous turn.
+
+Validation is a Decimal rule engine for R01–R10, with round-half-up to two places. A record is valid only when no rule fails. If quantity, unit price, or tax rate is invalid, subtotal, tax, and total are blocked instead of recalculated. Notes are data. A suspicious note, including record 190, is a security warning and does not change the quality score. Derived fixes are offered only when every failure can be recalculated or an unambiguous currency can be uppercased: records 105, 140, 145, 170, and 175. Missing ids, bad dates, unknown codes, duplicates, and impossible inputs stay in manual review. The engine does not invent a value.
+
+Nothing in the agent runtime writes a row. `propose_correction` stores a pending card. `POST /api/proposals/{id}/approve` is the only write. It rejects manual cards, rejects a stale row hash, revalidates, and rolls back if the row is still invalid. Reject writes an audit row and leaves the invoice as it was. Saying "apply it" in chat shows the card again. After a successful approval the grid and the dashboard refetch. Resolved exceptions are records that failed and then passed because of an approved write. Unresolved exceptions are the records that are invalid now.
