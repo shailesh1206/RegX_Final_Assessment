@@ -271,6 +271,17 @@ tr.selected { background: #e7f3f1; }
 .banner { padding: 12px 14px; border-radius: 12px; background: var(--invalid-bg); color: var(--invalid); margin-bottom: 12px; }
 .banner.ok { background: var(--valid-bg); color: var(--valid); }
 .empty, .skeleton { padding: 28px; color: var(--muted); }
+.empty-dataset {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  padding: 42px 28px;
+  text-align: center;
+}
+.empty-dataset h2 { font-size: 32px; }
+.empty-dataset p { max-width: 520px; margin: 10px auto 0; color: var(--muted); }
+.empty-dataset strong { color: var(--ink); font-weight: 600; }
 .skeleton { background: linear-gradient(90deg, #f4f7f6, #e6eeeb, #f4f7f6); background-size: 200% 100%; animation: shine 1.2s infinite; border-radius: 16px; min-height: 88px; }
 @keyframes shine { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 .markdown { overflow-wrap: anywhere; }

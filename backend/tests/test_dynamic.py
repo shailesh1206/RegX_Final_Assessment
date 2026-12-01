@@ -119,6 +119,17 @@ def test_unknown_question_does_not_validate_the_dataset():
     assert plan_tools(fallback_intent("What is the weather today?")) == []
 
 
+def test_a_recreated_database_file_returns_empty_metrics(tmp_path, monkeypatch):
+    database = tmp_path / "analyst.db"
+    with _client(tmp_path, monkeypatch) as client:
+        assert client.get("/api/analytics").status_code == 200
+        database.unlink()
+        empty = client.get("/api/analytics")
+        assert empty.status_code == 200
+        assert empty.json()["summary"]["total"] == 0
+        assert empty.json()["summary"]["quality_score"] == 0.0
+
+
 def test_metrics_follow_the_uploaded_rows(tmp_path, monkeypatch):
     with _client(tmp_path, monkeypatch) as client:
         empty = client.get("/api/analytics")

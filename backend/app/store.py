@@ -24,6 +24,77 @@ def row_hash(row: dict) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS records (
+    uid INTEGER PRIMARY KEY AUTOINCREMENT,
+    record_id TEXT,
+    invoice_id TEXT,
+    customer_id TEXT,
+    invoice_date TEXT,
+    due_date TEXT,
+    currency TEXT,
+    quantity TEXT,
+    unit_price TEXT,
+    tax_rate TEXT,
+    subtotal TEXT,
+    tax_amount TEXT,
+    total_amount TEXT,
+    payment_status TEXT,
+    notes TEXT
+);
+CREATE TABLE IF NOT EXISTS sessions (
+    id TEXT PRIMARY KEY,
+    title TEXT,
+    created_at TEXT,
+    last_uids TEXT,
+    last_record_ids TEXT,
+    last_proposal_id TEXT,
+    context TEXT
+);
+CREATE TABLE IF NOT EXISTS messages (
+    id TEXT PRIMARY KEY,
+    session_id TEXT,
+    role TEXT,
+    content TEXT,
+    payload TEXT,
+    created_at TEXT
+);
+CREATE TABLE IF NOT EXISTS proposals (
+    id TEXT PRIMARY KEY,
+    session_id TEXT,
+    uid INTEGER,
+    record_id TEXT,
+    mode TEXT,
+    status TEXT,
+    payload TEXT,
+    row_hash TEXT,
+    created_at TEXT,
+    resolved_at TEXT
+);
+CREATE TABLE IF NOT EXISTS approvals (
+    id TEXT PRIMARY KEY,
+    proposal_id TEXT,
+    uid INTEGER,
+    record_id TEXT,
+    action TEXT,
+    before_json TEXT,
+    after_json TEXT,
+    created_at TEXT
+);
+CREATE TABLE IF NOT EXISTS meta (
+    key TEXT PRIMARY KEY,
+    value TEXT
+);
+"""
+
+
+def _ensure_schema(connection: sqlite3.Connection) -> None:
+    connection.executescript(_SCHEMA)
+    columns = {row[1] for row in connection.execute("PRAGMA table_info(sessions)")}
+    if "context" not in columns:
+        connection.execute("ALTER TABLE sessions ADD COLUMN context TEXT")
+
+
 @contextmanager
 def connect():
     path = db_path()
@@ -32,6 +103,7 @@ def connect():
         connection = sqlite3.connect(path)
         connection.row_factory = sqlite3.Row
         try:
+            _ensure_schema(connection)
             yield connection
             connection.commit()
         except Exception:
@@ -42,75 +114,9 @@ def connect():
 
 
 def init_db() -> None:
-    with connect() as connection:
-        connection.executescript(
-            """
-            CREATE TABLE IF NOT EXISTS records (
-                uid INTEGER PRIMARY KEY AUTOINCREMENT,
-                record_id TEXT,
-                invoice_id TEXT,
-                customer_id TEXT,
-                invoice_date TEXT,
-                due_date TEXT,
-                currency TEXT,
-                quantity TEXT,
-                unit_price TEXT,
-                tax_rate TEXT,
-                subtotal TEXT,
-                tax_amount TEXT,
-                total_amount TEXT,
-                payment_status TEXT,
-                notes TEXT
-            );
-            CREATE TABLE IF NOT EXISTS sessions (
-                id TEXT PRIMARY KEY,
-                title TEXT,
-                created_at TEXT,
-                last_uids TEXT,
-                last_record_ids TEXT,
-                last_proposal_id TEXT,
-                context TEXT
-            );
-            CREATE TABLE IF NOT EXISTS messages (
-                id TEXT PRIMARY KEY,
-                session_id TEXT,
-                role TEXT,
-                content TEXT,
-                payload TEXT,
-                created_at TEXT
-            );
-            CREATE TABLE IF NOT EXISTS proposals (
-                id TEXT PRIMARY KEY,
-                session_id TEXT,
-                uid INTEGER,
-                record_id TEXT,
-                mode TEXT,
-                status TEXT,
-                payload TEXT,
-                row_hash TEXT,
-                created_at TEXT,
-                resolved_at TEXT
-            );
-            CREATE TABLE IF NOT EXISTS approvals (
-                id TEXT PRIMARY KEY,
-                proposal_id TEXT,
-                uid INTEGER,
-                record_id TEXT,
-                action TEXT,
-                before_json TEXT,
-                after_json TEXT,
-                created_at TEXT
-            );
-            CREATE TABLE IF NOT EXISTS meta (
-                key TEXT PRIMARY KEY,
-                value TEXT
-            );
-            """
-        )
-        columns = {row[1] for row in connection.execute("PRAGMA table_info(sessions)")}
-        if "context" not in columns:
-            connection.execute("ALTER TABLE sessions ADD COLUMN context TEXT")
-        # The supplied CSV stays on disk. It is loaded only from Reload sample or an upload.
+    # The supplied CSV stays on disk. It is loaded only from Reload sample or an upload.
+    with connect():
+        return
 
 
 def _read_csv(path) -> list[dict]:
