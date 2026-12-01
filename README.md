@@ -2,7 +2,7 @@
 
 Conversational workspace for the RegX invoice assessment. A React UI asks questions about `data/invoices.csv`. A FastAPI backend routes each question to an analyst or a correction agent. Validity comes from a deterministic rule engine, not from the model. A row changes only when a person approves a correction card.
 
-The rules in [Documents/validation_rules.pdf](Documents/validation_rules.pdf) are implemented as R01–R10. Security warnings, including the note on record 190, do not make an invoice invalid and do not lower the quality score.
+The rules in [validation_rules.pdf](validation_rules.pdf) are implemented as R01–R10. Security warnings, including the note on record 190, do not make an invoice invalid and do not lower the quality score.
 
 ## Architecture
 
